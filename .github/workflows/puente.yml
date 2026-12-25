@@ -1,0 +1,29 @@
+# Publica una sola vez la APK de Foster aquí, porque Ónix busca sus actualizaciones en este repo.
+# Foster ya se actualiza desde el suyo. Si el Release ya existe, no hace nada.
+name: Puente a Foster
+on:
+  push:
+    branches: [claude/cool-shannon-jnwq48]
+    paths: [.github/workflows/puente.yml]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v4.48.0-build393
+      APK: Foster-4.48.0-build393.apk
+      SHA256: 7b114934039c48f0cdac654803576a683df4ad18dc3b963ff13628a35f1e0333
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bajar la APK de Foster y comprobar que es la misma
+        run: |
+          curl -fsSL --retry 3 -o "$APK" "https://github.com/MorosDev/Foster/releases/download/$TAG/$APK"
+          echo "$SHA256  $APK" | sha256sum -c -
+      - name: Publicar
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "Ya estaba publicado"; exit 0; fi
+          gh release create "$TAG" "$APK" --target main --title "Foster 4.48.0 (build 393)" --notes-file notas.md --latest
